@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/*
+  VeriKeep colour system
+  60% off-white  -> page background, cards, surfaces   (cream)
+  30% golden     -> sidebar, headers, borders, icons    (gold)
+  10% orange     -> primary actions, highlights, focus  (accent)
+*/
+@theme {
+  --color-cream-50: #fffdf8;
+  --color-cream-100: #faf6ec;
+  --color-cream-200: #f3ecdb;
+  --color-cream-300: #e9dfc6;
+
+  --color-gold-50: #fbf6e6;
+  --color-gold-100: #f5e9c4;
+  --color-gold-200: #ebd48c;
+  --color-gold-300: #dfbd57;
+  --color-gold-400: #d4a937;
+  --color-gold-500: #c2951f;
+  --color-gold-600: #a27a17;
+  --color-gold-700: #7f5f14;
+  --color-gold-800: #5e4612;
+  --color-gold-900: #3f2f0d;
+  --color-gold-950: #261c07;
+
+  --color-accent-50: #fff4ed;
+  --color-accent-100: #ffe4d0;
+  --color-accent-400: #fb8a3c;
+  --color-accent-500: #f97316;
+  --color-accent-600: #ea580c;
+  --color-accent-700: #c2410c;
+
+  --color-ink: #2b2418;
+  --color-muted: #6f6450;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+}
+
+html,
+body {
+  background: var(--color-cream-100);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@utility card {
+  @apply rounded-2xl border border-gold-200/70 bg-cream-50 shadow-[0_1px_2px_rgba(63,47,13,0.06)];
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-100 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+  @apply btn bg-accent-600 text-white shadow-sm hover:bg-accent-700;
+}
+
+@utility btn-gold {
+  @apply btn bg-gold-500 text-gold-950 hover:bg-gold-400;
+}
+
+@utility btn-outline {
+  @apply btn border border-gold-300 bg-cream-50 text-gold-800 hover:bg-gold-50;
+}
+
+@utility btn-ghost {
+  @apply btn text-gold-800 hover:bg-gold-50;
+}
+
+@utility btn-danger {
+  @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
+}
+
+@utility input {
+  @apply w-full rounded-xl border border-gold-200 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/25;
+}
+
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-gold-900;
+}
+
+@utility field-error {
+  @apply mt-1 text-xs text-red-600;
+}
+
+@utility table-head {
+  @apply bg-gold-50 text-left text-xs font-semibold uppercase tracking-wide text-gold-800;
+}
