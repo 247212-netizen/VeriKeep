@@ -14,14 +14,10 @@ export const authConfig = {
       const isDashboard = pathname.startsWith("/dashboard");
       const isAdmin = pathname.startsWith("/admin");
       if (!isDashboard && !isAdmin) return true;
-      if (!user) return false; // redirects to /login?callbackUrl=...
-      if (isAdmin) {
-        if (user.role === "admin") return true;
-        // Service staff may only open the service queue.
-        if (user.role === "staff" && pathname.startsWith("/admin/services")) return true;
-        return Response.redirect(new URL(user.role === "staff" ? "/admin/services" : "/dashboard", request.nextUrl));
-      }
-      return true;
+      // Only check that someone is signed in here. Roles and account status are
+      // re-checked against the database by every page and API route, so a
+      // stale role in the token can never grant access or cause redirect loops.
+      return !!user;
     },
     jwt({ token, user }) {
       if (user) {

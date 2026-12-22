@@ -262,3 +262,47 @@ test("public sign-up cannot create an admin", async () => {
   const c = new Client();
   assert.equal((await c.login(e, "Passw0rd!"))?.role, "customer");
 });
+
+test("warranty awaiting verification still gets an expiry reminder", async () => {
+  // 12-month warranty bought ~11 months and 20 days ago, no invoice => pending verification, ends in ~10 days
+  const bought = new Date(Date.now() - (365 - 10) * 864e5).toISOString().slice(0, 10);
+  const p = await customer.req("/api/products", {
+    method: "POST",
+    body: { productName: "Pending Blender", brand: "Acme", model: "B", serialNumber: `B-${unique}`, purchaseDate: bought, warrantyMonths: 12 },
+  });
+  assert.equal(p.status, 201, JSON.stringify(p.json));
+  assert.equal(p.json.data.warranty.verification, "pending");
+  await customer.req("/dashboard"); // opening the dashboard generates due reminders
+  const n = await customer.req("/api/notifications");
+  assert.ok(
+    n.json.data.items.some((x) => x.type === "reminder" && x.message.includes("Pending Blender")),
+    "expected an expiry reminder for the unverified warranty"
+  );
+});
+
+test("role changes apply to existing sessions immediately", async () => {
+  const e = `role-${unique.toLowerCase()}@example.com`;
+  await anon.req("/api/register", { method: "POST", body: { name: "Role Test", email: e, password: "Passw0rd!", confirmPassword: "Passw0rd!" } });
+  const c = new Client();
+  await c.login(e, "Passw0rd!");
+  assert.equal((await c.req("/api/admin/overview")).status, 403);
+  const id = (await admin.req(`/api/admin/users?q=${encodeURIComponent(e)}`)).json.data[0]._id;
+  assert.equal((await admin.req(`/api/admin/users/${id}`, { method: "PATCH", body: { role: "admin" } })).status, 200);
+  assert.equal((await c.req("/api/admin/overview")).status, 200, "promotion should apply without signing in again");
+  assert.equal((await admin.req(`/api/admin/users/${id}`, { method: "PATCH", body: { role: "customer" } })).status, 200);
+  assert.equal((await c.req("/api/admin/overview")).status, 403, "demotion should apply without signing in again");
+});
+
+test("deactivating a user ends their existing session", async () => {
+  const e = `off-${unique.toLowerCase()}@example.com`;
+  await anon.req("/api/register", { method: "POST", body: { name: "Deactivate Me", email: e, password: "Passw0rd!", confirmPassword: "Passw0rd!" } });
+  const c = new Client();
+  await c.login(e, "Passw0rd!");
+  assert.equal((await c.req("/api/products")).status, 200);
+  const id = (await admin.req(`/api/admin/users?q=${encodeURIComponent(e)}`)).json.data[0]._id;
+  assert.equal((await admin.req(`/api/admin/users/${id}`, { method: "PATCH", body: { isActive: false } })).status, 200);
+  assert.equal((await c.req("/api/products")).status, 401);
+  const page = await c.req("/dashboard");
+  assert.ok([302, 307].includes(page.status) && /\/login/.test(page.headers.get("location") ?? ""), "dashboard should send a disabled user to login");
+  assert.equal(await new Client().login(e, "Passw0rd!"), undefined);
+});

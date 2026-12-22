@@ -23,7 +23,11 @@ export async function generateExpiryReminders(userId) {
 
   let created = 0;
   for (const w of candidates) {
-    if (computeWarrantyStatus(w, { reminderDays }) !== "expiring_soon") continue;
+    // Expiry is about dates, not paperwork: a warranty still awaiting
+    // verification must get its reminder too, so ignore verification here.
+    // (A rejected warranty is not a valid warranty, so it gets none.)
+    if (w.verification === "rejected") continue;
+    if (computeWarrantyStatus({ ...w, verification: "verified" }, { reminderDays }) !== "expiring_soon") continue;
     // Claim the reminder first so concurrent requests cannot both send it.
     const claimed = await Warranty.updateOne(
       { _id: w._id, reminderSentAt: { $exists: false } },
